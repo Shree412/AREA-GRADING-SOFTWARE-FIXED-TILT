@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Area Grading Software v75</title>
+<style>
+*{box-sizing:border-box}
+:root{--soil:#5c2d12;--terra:#b64b1e;--sand:#f5c16c;--sage:#6f8f55;--cream:#fff8ea;--ink:#2b2118}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:var(--ink);min-height:100vh;overflow-x:hidden;background:
+  radial-gradient(circle at 10% 15%, rgba(255,190,93,.45), transparent 32%),
+  radial-gradient(circle at 90% 85%, rgba(128,74,35,.40), transparent 34%),
+  linear-gradient(125deg, rgba(90,41,15,.82), rgba(180,70,24,.60), rgba(245,158,58,.42), rgba(90,120,58,.38)),
+  url('{{ url_for('static', filename='contour_background.png') }}');background-size:cover;background-position:center;background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(60deg,rgba(255,255,255,.10),rgba(255,128,40,.08),rgba(34,75,45,.14));backdrop-filter:saturate(1.1);pointer-events:none}
+.hero{max-width:1180px;margin:32px auto;padding:24px;position:relative;animation:rise .7s ease-out both}.wrap{background:linear-gradient(145deg,rgba(255,250,235,.95),rgba(255,232,194,.88));border:1px solid rgba(255,220,150,.88);border-radius:34px;padding:38px;box-shadow:0 28px 80px rgba(43,30,14,.38);backdrop-filter:blur(9px)}
+.badge{display:inline-flex;gap:8px;align-items:center;background:linear-gradient(90deg,#ffe8c2,#dcfce7);color:#6b2f12;border:1px solid #f6c177;padding:9px 15px;border-radius:999px;font-weight:900;margin-bottom:14px;box-shadow:0 6px 18px rgba(139,72,20,.12)}
+h1{font-size:55px;line-height:1.02;margin:0 0 12px;letter-spacing:-1.5px;background:linear-gradient(90deg,#4a210d,#a13a16,#d97706,#47652f);-webkit-background-clip:text;background-clip:text;color:transparent}.sub{font-size:20px;color:#634832;line-height:1.5;max-width:960px}.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:22px 0 4px}.mini div{background:linear-gradient(145deg,#fff6df,#f1f8e8);border:1px solid #e3bb77;border-radius:18px;padding:14px 16px;font-weight:850;color:#6d2f12;box-shadow:0 9px 20px rgba(120,70,20,.10)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}.card{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,244,220,.90));border:1px solid #ddb67c;border-radius:20px;padding:18px;box-shadow:inset 0 1px 0 #fff,0 9px 22px rgba(105,63,23,.10);transition:.22s}.card:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(105,63,23,.18)}label{font-weight:900;display:block;margin-bottom:8px;color:#4b2a13}input{width:100%;padding:13px;border:1px solid #d7b98b;border-radius:12px;font-size:16px;background:#fffaf0;color:#2b2118}.full{grid-column:1/-1}.err{background:#ffe1dd;color:#981b1b;border:1px solid #fecaca;padding:16px;border-radius:16px;margin:22px 0;font-size:18px}button{width:100%;padding:18px;border:0;border-radius:16px;font-size:21px;font-weight:950;background:linear-gradient(90deg,#7c2d12,#c2410c,#f59e0b,#647b36);color:#fff;cursor:pointer;box-shadow:0 14px 28px rgba(124,45,18,.30);transition:.22s}button:hover{filter:saturate(1.12) brightness(1.05);transform:translateY(-1px)}.note{font-size:14px;color:#6d5a47;margin-top:14px}@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}@media(max-width:760px){.grid,.mini{grid-template-columns:1fr}h1{font-size:36px}.hero{padding:10px}.wrap{padding:24px}}
+
+.valbox{margin:22px 0;padding:18px;border-radius:18px;border:1px solid #d7b98b;background:linear-gradient(145deg,#fffaf0,#f0fdf4);box-shadow:0 8px 20px rgba(105,63,23,.10)}
+.valbox.good{border-color:#86efac;background:linear-gradient(145deg,#f0fdf4,#fffaf0)}
+.valbox.bad{border-color:#fecaca;background:linear-gradient(145deg,#fff1f2,#fffaf0)}
+.valtitle{font-size:22px;font-weight:950;margin-bottom:8px;color:#4b2a13}
+.valmsg{font-size:20px;font-weight:950;margin:8px 0}
+.valmsg.good{color:#166534}.valmsg.bad{color:#991b1b}
+.valbox ul{margin:10px 0 0 22px;line-height:1.45;color:#5b3921}
+.genbtn{margin-top:14px}
+.genbtn button{background:linear-gradient(90deg,#166534,#65a30d,#f59e0b)}
+
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap">
+  <div class="badge">🟫 Local Python Tool · Formula Workbook · Corrected Borders</div>
+  <h1>Area Grading Software v75</h1>
+  <div class="sub">Upload the NGL file and contour/layout PDF. The workbook is generated from your reference Excel with formulas, Step‑2 thick row-ending borders, diagonal FGL continuity, slope control and cutting/filling optimization.</div>
+  <div class="mini"><div>01 · Read NGL & Pier Types</div><div>02 · Detect Row End Borders</div><div>03 · Optimize Cut & Fill</div></div>
+  {% if error %}<div class="err"><b>Validation / Generation failed:</b> {{error}}</div>{% endif %}
+
+  {% if validation_status %}
+    <div class="valbox {% if can_generate %}good{% else %}bad{% endif %}">
+      <div class="valtitle">Input Validation Result</div>
+      <div class="valmsg {% if can_generate %}good{% else %}bad{% endif %}">{{ validation_status }}</div>
+
+      {% if validation and validation.excel %}
+        <div><b>Total valid input piers:</b> {{ validation.excel.row_count }}</div>
+        {% if validation.excel.first_pier is defined and validation.excel.last_pier is defined %}
+          <div><b>Pier range:</b> {{ validation.excel.first_pier }} to {{ validation.excel.last_pier }}</div>
+        {% endif %}
+      {% endif %}
+
+      {% if validation and validation.errors %}
+        <ul>
+          {% for e in validation.errors %}
+            <li>{{ e }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if validation and validation.warnings %}
+        <ul>
+          {% for w in validation.warnings %}
+            <li><b>Note:</b> {{ w }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data">
+    <div class="grid">
+      <div class="card full"><label>NGL Input File (.csv / .xlsx)</label><input type="file" name="ngl_file" required></div>
+      <div class="card full"><label>Contour / Table Layout PDF</label><input type="file" name="pdf_file"></div>
+      <div class="card"><label>Minimum Leg Height (m)</label><input name="min_leg_height" value="1.5"></div>
+      <div class="card"><label>Cantilever Length (m)</label><input name="cantilever_length" value="0.898"></div>
+      <div class="card"><label>Slope Limit (degrees)</label><input name="slope_limit" value="3"></div>
+      <div class="card"><label>Fill Limit (m)</label><input name="fill_limit" value="-0.5"></div>
+      <div class="card"><label>Leg Tolerance ± (m)</label><input name="leg_tolerance" value="0.15"></div>
+      <div class="card"><label>Pitch Distance (m)</label><input name="pitch_distance" value="7"></div>
+      <div class="full"><button type="submit">Generate Area Grading Excel</button><div class="note">Click Generate. The software first validates the Excel input and PDF readability; if validation passes, generation starts automatically.<br>Tip: Close the Excel file before generating. Use negative fill limits such as -0.5 or -0.6.</div></div>
+    </div>
+  </form>
+</div></div>
+</body>
+</html>

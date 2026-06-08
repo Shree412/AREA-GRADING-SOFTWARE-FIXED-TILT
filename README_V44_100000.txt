@@ -1,0 +1,6 @@
+v45 update:
+- Supports up to 100000 optimized pier records.
+- Uses uploaded R1 100 mm tolerance workbook as the internal reference template.
+- Sheet TOP OF PIER_Step-3 M1/N1 totals use AGGREGATE over rows 3:100002 so #N/A/error cells are ignored and totals return numbers.
+- Upload size limit increased to 300 MB for large contour/input files.
+- FGL graph sheet and bright chart colors from v43 retained.
